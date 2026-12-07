@@ -14,7 +14,7 @@ use_blueprint:
         data:
           brightness_step_pct: 25
         target:
-          entity_id: 
+          entity_id:
             - light.troy_office_standing_lamp
             - light.troy_office_desk_lamp
     button1_double:
@@ -37,7 +37,7 @@ use_blueprint:
         data:
           brightness_step_pct: -25
         target:
-          entity_id: 
+          entity_id:
             - light.troy_office_standing_lamp
             - light.troy_office_desk_lamp
     button2_double:
