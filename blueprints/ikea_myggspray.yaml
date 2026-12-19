@@ -186,9 +186,54 @@ blueprint:
           max: 100
           unit_of_measurement: "%"
 
+    battery_voltage_entity:
+      name: (Optional) Battery Voltage Sensor
+      description: >
+        Select the battery voltage sensor. The MYGGSPRAY can keep reporting 100%
+        while its batteries are failing, so the voltage is the more reliable signal.
+      default: []
+      selector:
+        entity:
+          filter:
+            domain: sensor
+            device_class: voltage
+
+    battery_voltage_threshold:
+      name: (Optional) Battery Low Voltage
+      description: Run "Battery Low" when the voltage drops below this value.
+      default: 2.95
+      selector:
+        number:
+          min: 0
+          max: 5
+          step: 0.01
+          unit_of_measurement: V
+
     battery_low_action:
       name: "Action: Battery Low"
-      description: Run when battery drops below threshold.
+      description: Run when battery level or voltage drops below its threshold.
+      default: []
+      selector:
+        action: {}
+
+    # ============================================================
+    # AVAILABILITY SETTINGS
+    # ============================================================
+    unavailable_wait:
+      name: (Optional) Unavailable Wait
+      description: >
+        Run "Sensor Unavailable" when the motion sensor has been unavailable for
+        this long (0 to disable).
+      default: 15
+      selector:
+        number:
+          min: 0
+          max: 1440
+          unit_of_measurement: minutes
+
+    unavailable_action:
+      name: "Action: Sensor Unavailable"
+      description: Run when the motion sensor has dropped off the network.
       default: []
       selector:
         action: {}
@@ -204,6 +249,9 @@ trigger_variables:
   low_threshold_input: !input illuminance_low_threshold
   battery_entity_input: !input battery_entity
   battery_threshold_input: !input battery_low_threshold
+  battery_voltage_entity_input: !input battery_voltage_entity
+  battery_voltage_threshold_input: !input battery_voltage_threshold
+  unavailable_wait_input: !input unavailable_wait
   safety_delay_input: !input safety_delay
   day_start_input: !input day_start
   night_start_input: !input night_start
@@ -242,6 +290,18 @@ triggers:
          states(battery_entity_input) | is_number and
          states(battery_entity_input) | float(100) < battery_threshold_input | float(-1) }}
     id: battery_low
+  - trigger: template
+    value_template: >
+      {{ battery_voltage_entity_input not in [none, [], ''] and
+         states(battery_voltage_entity_input) | is_number and
+         states(battery_voltage_entity_input) | float(99) < battery_voltage_threshold_input | float(-1) }}
+    id: battery_low
+  - trigger: state
+    entity_id: !input motion_entity
+    to: unavailable
+    for:
+      minutes: !input unavailable_wait
+    id: unavailable
 
 actions:
   - choose:
@@ -323,3 +383,12 @@ actions:
           - condition: trigger
             id: battery_low
         sequence: !input battery_low_action
+
+      # ----------------------------------------------------------
+      # SENSOR UNAVAILABLE
+      # ----------------------------------------------------------
+      - conditions:
+          - condition: trigger
+            id: unavailable
+          - "{{ unavailable_wait_input | int(0) > 0 }}"
+        sequence: !input unavailable_action

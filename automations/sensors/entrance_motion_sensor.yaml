@@ -41,9 +41,18 @@ use_blueprint:
             - light.entrance_ceiling_lamp
             - light.pantry_ceiling_lamp
     battery_entity: sensor.entrance_mtn_sensor_battery
+    battery_voltage_entity: sensor.entrance_mtn_sensor_battery_voltage
+    battery_voltage_threshold: 2.95
     battery_low_action:
       - action: notify.mobile_app_troys_iphone
         metadata: {}
         data:
           title: Low battery
-          message: "Entrance motion sensor battery is at {{ states('sensor.entrance_mtn_sensor_battery') }}%"
+          message: "Entrance motion sensor battery is low ({{ states('sensor.entrance_mtn_sensor_battery_voltage') }} V, {{ states('sensor.entrance_mtn_sensor_battery') }}%)"
+    unavailable_wait: 15
+    unavailable_action:
+      - action: notify.mobile_app_troys_iphone
+        metadata: {}
+        data:
+          title: Motion sensor offline
+          message: Entrance motion sensor has been unavailable for 15 minutes. Check its batteries.
